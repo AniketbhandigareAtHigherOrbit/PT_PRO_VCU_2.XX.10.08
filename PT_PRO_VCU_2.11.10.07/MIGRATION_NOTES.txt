@@ -1,0 +1,11 @@
+Build 06 application migration to SDK V4.0
+
+Copied APPLICATION from the existing build 06 project, including scheduler configuration.
+Copied custom PAL CAN configuration and receive dispatcher.
+Retained mutable CanRxFilterConf_St_t from build 06 for NVM filter updates.
+Retained V4.0 library, build script, EEPROM headers, other SDK interfaces and toolchain.
+Version remains build 06. No new alert features were added.
+
+Validation: staged Project_build.bat completed compilation and linking and generated a HEX.
+Renesas emitted license-manager and evaluation-expired warnings.
+Hardware operation, CAN routing and EEPROM persistence have not been tested on a VCU.
