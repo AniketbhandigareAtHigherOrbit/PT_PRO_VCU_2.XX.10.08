@@ -16,9 +16,9 @@
 #define AL_TICK_MS             100U
 #define AL_STARTUP_MS          3000U
 #define AL_SHARE_TRIP_DA       100U  /* 10 A */
-#define AL_SHARE_CLEAR_DA       70U  /* 7 A */
+#define AL_SHARE_CLEAR_DA       150U  /* 7 A */
 /* Verify signed Current_dA decoding and pack rating before use. */
-#define AL_HIGH_TRIP_DA        650U  /* 65 A, charge or discharge magnitude */
+#define AL_HIGH_TRIP_DA        660U  /* 65 A, charge or discharge magnitude */
 #define AL_HIGH_CLEAR_DA       600U  /* 60 A */
 #define AL_CONFIRM_MS       10000U /* All eight alerts: 100 consecutive 100 ms samples. */
 
