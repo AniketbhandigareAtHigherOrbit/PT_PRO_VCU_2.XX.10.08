@@ -33,22 +33,18 @@
 /*******************************************************************************
  *  GLOBAL VARIABLES DEFNITION 
  ******************************************************************************/
-#define TOTAL_RX_FILTER_CAN_0       11
+#define TOTAL_RX_FILTER_CAN_0       7
 #if (VC_BATTERY_PREFIX_FILTER_ENABLE == 1U)
 #define TOTAL_RX_FILTER_CAN_1       16
 #else
-#define TOTAL_RX_FILTER_CAN_1       19
+#define TOTAL_RX_FILTER_CAN_1       20
 #endif
-#define TOTAL_RX_FILTER_CAN_2       2
+#define TOTAL_RX_FILTER_CAN_2       6
 
-
-
-const uint8_t Can0_Rx_filter_u8 = 3;
+const uint8_t Can0_Rx_filter_u8 = TOTAL_RX_FILTER_CAN_0;
 const uint8_t Can1_Rx_filter_u8 = TOTAL_RX_FILTER_CAN_1;
-const uint8_t Can2_Rx_filter_u8 = 2;
+const uint8_t Can2_Rx_filter_u8 = TOTAL_RX_FILTER_CAN_2;
 
-
- 
 /*
  * Callback prototypes in controller_can_rx.h / battery_can_rx.h include CAN bus
  * number also, while the PAL filter table expects CanRxCallback_Fptr_t.
@@ -81,14 +77,15 @@ void CAN1_UpdateBatteryRxFiltersFromNvm(void)
  *  STRUCTURE AND ENUM DEFNITION 
  ****************************   **************************************************/
 CanRxFilterConf_St_t Can0RxFilterConf_aSt[TOTAL_RX_FILTER_CAN_0] = 
-{
-
+{    
+    {VC_BATTERY_PREFIX_ID_BASE1, VC_BATTERY_PREFIX_ID_MASK, RX_FIFO_BUFF_E, EXT_IDE_E, CAN_RX_CB(Call_Back_Battery_Rx)},
+    {VC_BATTERY_PREFIX_ID_BASE2, VC_BATTERY_PREFIX_ID_MASK, RX_FIFO_BUFF_E, EXT_IDE_E, CAN_RX_CB(Call_Back_Battery_Rx)},
+    {VC_BATTERY_PREFIX_ID_BASE3, VC_BATTERY_PREFIX_ID_MASK, RX_FIFO_BUFF_E, EXT_IDE_E, CAN_RX_CB(Call_Back_Battery_Rx)},
+    {VC_BATTERY_PREFIX_ID_BASE4, VC_BATTERY_PREFIX_ID_MASK, RX_FIFO_BUFF_E, EXT_IDE_E, CAN_RX_CB(Call_Back_Battery_Rx)},
 
     {0x0CF11E06, 0x1FFFFFFF, RX_FIFO_BUFF_E, EXT_IDE_E, CAN_RX_CB(Controller_CAN_RxCallback)},
     {0x0CF11F06, 0x1FFFFFFF, RX_FIFO_BUFF_E, EXT_IDE_E, CAN_RX_CB(Controller_CAN_RxCallback)},
     {0x500, 0x7FF, RX_FIFO_BUFF_E, STD_IDE_E, CAN_RX_CB(Dashboard_CAN_RxCallback)},
-
-
 };
 
 CanRxFilterConf_St_t Can1RxFilterConf_aSt[TOTAL_RX_FILTER_CAN_1] =  
@@ -99,6 +96,8 @@ CanRxFilterConf_St_t Can1RxFilterConf_aSt[TOTAL_RX_FILTER_CAN_1] =
     
     {0x530,0x7FF,RX_FIFO_BUFF_E,STD_IDE_E,NVM_BatteryCfg_RxCallback},
     {0x531,0x7FF,RX_FIFO_BUFF_E,STD_IDE_E,NVM_BatteryCfg_RxCallback},
+
+    {0x500, 0x7FF, RX_FIFO_BUFF_E, STD_IDE_E, CAN_RX_CB(Dashboard_CAN_RxCallback)},
 
 #if (VC_BATTERY_PREFIX_FILTER_ENABLE == 1U)
     {VC_BATTERY_PREFIX_ID_BASE1, VC_BATTERY_PREFIX_ID_MASK, RX_FIFO_BUFF_E, EXT_IDE_E, CAN_RX_CB(Call_Back_Battery_Rx)},
@@ -123,15 +122,17 @@ CanRxFilterConf_St_t Can1RxFilterConf_aSt[TOTAL_RX_FILTER_CAN_1] =
 
     {0x0CF11E04, 0x1FFFFFFF, RX_FIFO_BUFF_E, EXT_IDE_E, CAN_RX_CB(Controller_CAN_RxCallback)},
     {0x0CF11F04, 0x1FFFFFFF, RX_FIFO_BUFF_E, EXT_IDE_E, CAN_RX_CB(Controller_CAN_RxCallback)},
-
-
 };
 
 CanRxFilterConf_St_t Can2RxFilterConf_aSt[TOTAL_RX_FILTER_CAN_2] = 
 {
+    {VC_BATTERY_PREFIX_ID_BASE1, VC_BATTERY_PREFIX_ID_MASK, RX_FIFO_BUFF_E, EXT_IDE_E, CAN_RX_CB(Call_Back_Battery_Rx)},
+    {VC_BATTERY_PREFIX_ID_BASE2, VC_BATTERY_PREFIX_ID_MASK, RX_FIFO_BUFF_E, EXT_IDE_E, CAN_RX_CB(Call_Back_Battery_Rx)},
+    {VC_BATTERY_PREFIX_ID_BASE3, VC_BATTERY_PREFIX_ID_MASK, RX_FIFO_BUFF_E, EXT_IDE_E, CAN_RX_CB(Call_Back_Battery_Rx)},
+    {VC_BATTERY_PREFIX_ID_BASE4, VC_BATTERY_PREFIX_ID_MASK, RX_FIFO_BUFF_E, EXT_IDE_E, CAN_RX_CB(Call_Back_Battery_Rx)},
+
     {0x0CF11E04, 0x1FFFFFFF, RX_FIFO_BUFF_E, EXT_IDE_E, CAN_RX_CB(Controller_CAN_RxCallback)},
     {0x0CF11F04, 0x1FFFFFFF, RX_FIFO_BUFF_E, EXT_IDE_E, CAN_RX_CB(Controller_CAN_RxCallback)},
-
 };
   
 

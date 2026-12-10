@@ -9,6 +9,7 @@
 #include <string.h>
 
 #define BROADCAST_CAN_CHANNEL    CAN_0
+#define BROADCAST_CAN_CHANNEL_1    CAN_0
 
 /* ================= CAN IDs ================= */
 #define CANID_VCU_CMD_FB_1       0x700U
@@ -21,6 +22,7 @@
 #define CANID_BMS1_WVC           0x707U
 #define CANID_BMS2_WVC           0x708U
 #define CANID_WHEEL_SYNC_DIAG    0x709U
+#define CANID_GPIO_FAST          0x70AU
 
 #define CANID_CTRL_TEMPS         0x720U
 #define CANID_BMS1_TEMPS         0x721U
@@ -110,13 +112,13 @@ typedef struct
     uint8_t killswitch;
     uint8_t direction_request;
     uint8_t rotor_enable;
+    uint8_t VS_GPIO8;
 
 } GpioLeftRight_t;
 
 static DisplaySnapshot_t g_display_snapshot;
 
 static GpioLeftRight_t g_gpio_left_right;
-
 
 static uint8_t Clamp_U8_From_S16(int16_t val)
 {
@@ -157,6 +159,11 @@ static void Broadcast_Tx(uint16_t can_id, uint8_t *buf)
     CanMsgTransmit(BROADCAST_CAN_CHANNEL, buf, 8U, 0U, 0U, can_id);
 }
 
+static void Broadcast_Tx_CAN1(uint16_t can_id, uint8_t *buf)
+{
+    CanMsgTransmit(BROADCAST_CAN_CHANNEL_1, buf, 8U, 0U, 0U, can_id);
+}
+
 static void Update_Display_Snapshot(void)
 {
     g_display_snapshot.bms1_soc          = VS_Battery1.SOC;
@@ -179,6 +186,7 @@ static void reset_left_right(void)
         g_gpio_left_right.killswitch = 0U;
         g_gpio_left_right.direction_request = 0U;
         g_gpio_left_right.rotor_enable = 0U;
+        g_gpio_left_right.VS_GPIO8 = 0U;
         reset_counter = 0U;
     }
 }
@@ -190,6 +198,7 @@ static void Update_Gpio_Snapshot(void)
     g_gpio_left_right.killswitch |= VS_KillSwitch;
     g_gpio_left_right.direction_request |= VS_Direction_Request;
     g_gpio_left_right.rotor_enable |= VS_RotorEnable;
+    g_gpio_left_right.VS_GPIO8 |= VS_GPIO8;
 }
 
 /* ================= Startup Frames ================= */
@@ -305,6 +314,10 @@ static void Broadcast_Send1sFrames(void)
     U16_TO_CAN_BE(buf, 6U, VS_BattDampMonitor);
     Broadcast_Tx(CANID_BMS2_FAST, buf);
 
+    memset(buf, 0, sizeof(buf));
+    buf[0] = g_gpio_left_right.rotor_enable; // forward
+    buf[1] = g_gpio_left_right.VS_GPIO8;     // Reverse 
+    Broadcast_Tx(CANID_GPIO_FAST, buf);
     /* PT_PRO_VCU_2.11.10.04 wheel synchronization diagnostics. 
     memset(buf, 0, sizeof(buf));
     buf[0] = (uint8_t)VS_DirState;
@@ -459,6 +472,7 @@ static void Send_Display_(void)
     U16_TO_CAN_LE(buf, 4U, g_display_snapshot.throttle_rotor);
     U16_TO_CAN_LE(buf, 6U, g_display_snapshot.rpm_wheel_current);
     Broadcast_Tx(DISPLASY_DATA1, buf);
+    Broadcast_Tx_CAN1(DISPLASY_DATA1, buf);
 
     memset(buf, 0, sizeof(buf));
     U16_TO_CAN_LE(buf, 0U, g_display_snapshot.rpm_rotor);
@@ -467,7 +481,8 @@ static void Send_Display_(void)
     buf[4] = g_display_snapshot.bms2_alive;
     
     buf[7] = s_psm_soc_lock_cause;
-    Broadcast_Tx(DISPLASY_DATA2, buf);    
+    Broadcast_Tx(DISPLASY_DATA2, buf);  
+    Broadcast_Tx_CAN1(DISPLASY_DATA2, buf);  
 }
 
 static void Gpio_left_right(void)
@@ -541,48 +556,6 @@ static void Send_Pending_Error_Frames(void)
     }
 }
 
-/* ================= Controller Telemetry TX ================= */
-
-void Controller_Data_Tx(void)
-{
-    uint8_t buf[8];
-
-    /* LEFT WHEEL (0x800) */
-    memset(buf, 0, sizeof(buf));
-    if (CTRL_IS_ALIVE(CTRL_WHEEL_LEFT))
-    {
-        U16_TO_CAN_LE(buf, 0, VS_Controller[CTRL_WHEEL_LEFT].speed_rpm);
-        U16_TO_CAN_LE(buf, 2, (uint16_t)VS_Controller[CTRL_WHEEL_LEFT].motor_current_A);
-        buf[4] = VS_Controller[CTRL_WHEEL_LEFT].controller_temp_C;
-        buf[5] = VS_Controller[CTRL_WHEEL_LEFT].feedback_dir;
-        U16_TO_CAN_LE(buf, 6, VS_Controller[CTRL_WHEEL_LEFT].error_code);
-    }
-    CanMsgTransmit(CAN_0, buf, 8, 0, 0, 0x200);
-
-    /* RIGHT WHEEL (0x201) */
-    memset(buf, 0, sizeof(buf));
-    if (CTRL_IS_ALIVE(CTRL_WHEEL_RIGHT))
-    {
-        U16_TO_CAN_LE(buf, 0, VS_Controller[CTRL_WHEEL_RIGHT].speed_rpm);
-        U16_TO_CAN_LE(buf, 2, (uint16_t)VS_Controller[CTRL_WHEEL_RIGHT].motor_current_A);
-        buf[4] = VS_Controller[CTRL_WHEEL_RIGHT].controller_temp_C;
-        buf[5] = VS_Controller[CTRL_WHEEL_RIGHT].feedback_dir;
-        U16_TO_CAN_LE(buf, 6, VS_Controller[CTRL_WHEEL_RIGHT].error_code);
-    }
-    CanMsgTransmit(CAN_0, buf, 8, 0, 0, 0x201);
-
-    /* ROTOR (0x202) */
-    memset(buf, 0, sizeof(buf));
-    if (CTRL_IS_ALIVE(CTRL_ROTOR))
-    {
-        U16_TO_CAN_LE(buf, 0, VS_Controller[CTRL_ROTOR].speed_rpm);
-        U16_TO_CAN_LE(buf, 2, (uint16_t)VS_Controller[CTRL_ROTOR].motor_current_A);
-        buf[4] = VS_Controller[CTRL_ROTOR].controller_temp_C;
-        buf[5] = VS_Controller[CTRL_ROTOR].feedback_dir;
-        U16_TO_CAN_LE(buf, 6, VS_Controller[CTRL_ROTOR].error_code);
-    }
-    CanMsgTransmit(CAN_0, buf, 8, 0, 0, 0x202);
-}
 
 /* ================= Public Functions ================= */
 
@@ -669,7 +642,6 @@ void Broadcast_Task_100ms(void)
         Broadcast_1sCounter = 0U;
         
         Broadcast_Send1sFrames();
-        //Controller_Data_Tx();
     }
 
     if (Broadcast_60sCounter >= BROADCAST_60S_TICKS)

@@ -16,7 +16,6 @@ void GPIO_Service_Run(void)
     Set_GPO_State(B4_GPOUTPUT3_HS3_E, DataBuff_1[2]);
     Set_GPO_State(C4_GPOUTPUT4_HS4_E, DataBuff_1[3]);
 
-
     VS_KillSwitch        = Get_GPInput_State(B2_GPINUPUT1_E);
     VS_TurnLeft          = Get_GPInput_State(C2_GPINUPUT2_E);
     VS_TurnRight         = Get_GPInput_State(D2_GPINUPUT3_E);
